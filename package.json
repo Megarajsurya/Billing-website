@@ -1,0 +1,11 @@
+{
+  "name": "smart-expense-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node --test"
+  },
+  "dependencies": {"mongodb": "^6.20.0"},
+  "engines": {"node": "24.x"}
+}

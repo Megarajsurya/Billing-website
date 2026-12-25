@@ -1,26 +1,57 @@
-<!-- <!DOCTYPE html> -->
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hotel Food Ordering</title>
+  <title>Smart Expense Tracker</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="site-header">
     <div class="brand">
-      <h1>Spice Haven</h1>
-      <p class="tagline">Hotel-style biriyani & rice specials</p>
+      <h1>Smart Expense Tracker</h1>
+      <p class="tagline">Spice Haven · Billing & expense management</p>
     </div>
     <nav class="main-nav">
-      <a href="#menu">Menu</a>
+      <a href="#dashboard">Expenses</a><a href="#menu">Menu</a>
       <a href="#cart">Cart</a>
       <a href="#invoice">Invoice</a>
       <a href="#admin">Manage Menu</a>
-      <a href="#upi">UPI Payment</a>
+      <a href="#upi">UPI Payment</a><a href="#account" id="account-nav">Sign in</a>
     </nav>
   </header>
 
+  <section id="account" class="panel panel-full account-panel">
+    <div class="account-top"><div><h2>Your account</h2><p id="account-message" class="section-subtitle">Sign in to save bills and expenses privately.</p></div><button id="logout" class="btn-secondary" hidden>Sign out</button></div>
+    <div id="auth-controls">
+      <div class="menu-filters"><button id="signin" class="chip chip-active">Sign in</button><button id="signup" class="chip">Create account</button></div>
+      <form id="auth-form" class="auth-form">
+        <div class="form-group" id="name-group" hidden><label for="auth-name">Name</label><input id="auth-name" maxlength="80" autocomplete="name" placeholder="Your name" /></div>
+        <div class="form-group"><label for="auth-email">Email</label><input id="auth-email" type="email" required autocomplete="email" placeholder="you@example.com" /></div>
+        <div class="form-group"><label for="auth-password">Password</label><input id="auth-password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required placeholder="At least 8 characters" /></div>
+        <button id="auth-submit" class="btn-primary" type="submit">Sign in</button>
+      </form>
+    </div><p id="status" class="status" role="status" aria-live="polite"></p>
+  </section>
+  <section id="dashboard" class="panel panel-full">
+    <div class="account-top"><div><h2>Expense dashboard</h2><p class="section-subtitle">Track restaurant bills and other spending together.</p></div><div class="form-group"><label for="month">Month</label><input id="month" type="month" /></div></div>
+    <p id="dashboard-guest" class="section-subtitle">Sign in to see your private expense history.</p>
+    <div id="dashboard-body" hidden>
+      <div class="metrics"><div class="metric"><span>Total spending</span><strong id="total">₹0.00</strong></div><div class="metric"><span>Restaurant bills</span><strong id="billed">₹0.00</strong><small id="invoice-count"></small></div><div class="metric"><span>Other expenses</span><strong id="other">₹0.00</strong><small id="expense-count"></small></div></div>
+      <div class="admin-layout">
+        <form id="expense-form" class="card form-card">
+          <h3 id="expense-form-title">Add expense</h3><input id="expense-id" type="hidden" />
+          <div class="form-group"><label for="expense-name">Description</label><input id="expense-name" required maxlength="100" placeholder="e.g. Bus ticket" /></div>
+          <div class="form-group"><label for="expense-amount">Amount (₹)</label><input id="expense-amount" type="number" min=".01" step=".01" max="10000000" required /></div>
+          <div class="form-group"><label for="expense-category">Category</label><select id="expense-category"><option>Food</option><option>Transport</option><option>Shopping</option><option>Education</option><option>Bills</option><option>Health</option><option>Other</option></select></div>
+          <div class="form-group"><label for="expense-date">Date</label><input id="expense-date" type="date" required /></div>
+          <div class="form-group"><label for="expense-note">Note (optional)</label><input id="expense-note" maxlength="250" /></div>
+          <div class="form-actions"><button class="btn-primary" type="submit">Save expense</button><button class="btn-secondary" type="button" id="expense-reset">Clear</button></div>
+        </form>
+        <div class="card admin-list-card"><h3>Spending by category</h3><div id="categories"></div><h3>Expense history</h3><div id="expenses"></div></div>
+      </div><div class="card admin-list-card bill-history"><div class="account-top"><h3>Saved invoices</h3><button class="btn-secondary" id="export">Export CSV</button></div><div id="invoices"></div><p class="hint">Latest 100 of each record type are shown and exported. Totals include all records for the selected month.</p></div>
+    </div>
+  </section>
   <main class="layout">
     <section id="menu" class="panel panel-main">
       <h2>Menu</h2>
@@ -30,7 +61,7 @@
       <div id="menu-filters" class="menu-filters">
         <button data-filter="all" class="chip chip-active">All</button>
         <button data-filter="Biriyani" class="chip">Biriyani</button>
-        <button data-filter="Rice" class="chip">Rice</button>
+        <button data-filter="Rice" class="chip">Rice</button><button data-filter="Other" class="chip">Other</button>
       </div>
       <div id="menu-list" class="menu-grid">
         <!-- Menu items rendered by app.js -->
@@ -80,7 +111,7 @@
     <div class="admin-header">
       <h2>Manage Menu (CRUD)</h2>
       <p class="section-subtitle">
-        Add, update, or remove dishes. Changes are saved in this browser only.
+        Add, update, or remove dishes. Sign in to manage your private menu in MongoDB.
       </p>
     </div>
 
@@ -97,19 +128,19 @@
           <label for="dish-category">Category</label>
           <select id="dish-category" required>
             <option value="Biriyani">Biriyani</option>
-            <option value="Rice">Rice</option>
+            <option value="Rice">Rice</option><option value="Other">Other</option>
           </select>
         </div>
 
         <div class="form-group">
           <label for="dish-price">Price (₹)</label>
-          <input id="dish-price" type="number" min="1" step="1" placeholder="220" required />
+          <input id="dish-price" type="number" min="0.01" step="0.01" placeholder="220" required />
         </div>
 
         <div class="form-group">
           <label for="dish-image-url">Image URL</label>
-          <input id="dish-image-url" type="url" placeholder="images/chicken-biriyani.jpg" />
-          <small class="hint">Place open-source images in the images/ folder and reference them here.</small>
+          <input id="dish-image-url" type="url" placeholder="https://example.com/dish.jpg" />
+          <small class="hint">Optional HTTPS image URL.</small>
         </div>
 
         <div class="form-group">
@@ -137,19 +168,17 @@
   <section id="upi" class="panel panel-full upi-panel">
     <h2>UPI Payment</h2>
     <p class="section-subtitle">
-      Scan the UPI QR code below with any supported app to pay your bill, or generate a UPI link.
+      Generate a UPI payment link when a merchant ID is configured.
     </p>
     <div class="upi-content">
-      <div class="upi-qr-wrapper">
-        <img src="images/upi-qr.png" alt="UPI QR Code" class="upi-qr" />
-      </div>
+      
       <div class="upi-details">
-        <p><strong>UPI ID:</strong> your-upi-id@bank</p>
-        <p><strong>Note:</strong> This is a demo website. Do not enter real payment details unless you configure your own UPI ID and QR.</p>
+        <p><strong>UPI ID:</strong> <span id="upi-merchant">Not configured</span></p>
+        <p><strong>Note:</strong> Payment links do not verify or process payments. A real merchant UPI ID is required.</p>
         <form class="upi-form">
           <div class="form-group">
             <label for="upi-amount">Bill Amount (₹)</label>
-            <input id="upi-amount" type="number" min="1" step="1" placeholder="Enter bill amount" />
+            <input id="upi-amount" type="number" min="0.01" step="0.01" placeholder="Enter bill amount" />
           </div>
           <div class="form-group">
             <label for="upi-name">Payer Name (optional)</label>
@@ -170,12 +199,13 @@
 
   <footer class="site-footer">
     <div>
-      <p>&copy; <span id="footer-year"></span> Spice Haven Hotel. All rights reserved.</p>
-      <p class="footer-note">Demo project: hotel-style food ordering with cart and invoice.</p>
+      <p>&copy; <span id="footer-year"></span> Smart Expense Tracker · Spice Haven.</p>
+      <p class="footer-note">Billing and expense management.</p>
     </div>
   </footer>
 
   <script src="app.js"></script>
 </body>
 </html>
+
 
