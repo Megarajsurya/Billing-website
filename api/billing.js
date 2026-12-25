@@ -1,8 +1,8 @@
 const { database } = require('../lib/db');
 const L = require('../lib/logic');
 const defaults = require('../lib/menu');
-const {fail,clean,sha,random,id,today,email,passwordHash,passwordMatches,dish,bill,expense}=L;
-const SESSION='expense_session', LIFE=7*24*60*60*1000;
+const {fail,clean,sha,random,id,today,email,passwordHash,passwordMatches,dish,bill}=L;
+const SESSION='billing_session', LIFE=7*24*60*60*1000;
 const safeUser=u=>({name:u.name,email:u._id});
 const publicDoc=({owner,_id,...rest})=>({id:_id,...rest});
 function token(req) {
@@ -40,17 +40,12 @@ async function updateMenu(db,owner,operation) {
 async function dashboard(db,owner,month) {
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) fail(400,'Invalid month.');
   const invoiceFilter={owner,day:{$gte:month+'-01',$lte:month+'-31'}};
-  const expenseFilter={owner,date:{$gte:month+'-01',$lte:month+'-31'}};
-  const invoices=db.collection('invoices'),expenses=db.collection('expenses');
-  const [inv,exp,totals,categories]=await Promise.all([
+  const invoices=db.collection('invoices');
+  const [records,totals]=await Promise.all([
     invoices.find(invoiceFilter).sort({createdAt:-1}).limit(100).toArray(),
-    expenses.find(expenseFilter).sort({date:-1,createdAt:-1}).limit(100).toArray(),
-    invoices.aggregate([{$match:invoiceFilter},{$group:{_id:null,total:{$sum:'$total'},count:{$sum:1}}}]).toArray(),
-    expenses.aggregate([{$match:expenseFilter},{$group:{_id:'$category',amount:{$sum:'$amount'},count:{$sum:1}}},{$sort:{amount:-1}}]).toArray()
+    invoices.aggregate([{$match:invoiceFilter},{$group:{_id:null,total:{$sum:'$total'},count:{$sum:1}}}]).toArray()
   ]);
-  const billed=Math.round((totals[0]?.total||0)*100)/100, other=Math.round(categories.reduce((n,c)=>n+c.amount,0)*100)/100;
-  return {month,invoices:inv.map(publicDoc),expenses:exp.map(publicDoc),billed,other,total:Math.round((billed+other)*100)/100,
-    invoiceCount:totals[0]?.count||0,expenseCount:categories.reduce((n,c)=>n+c.count,0),categories:categories.map(c=>({category:c._id,amount:c.amount}))};
+  return {month,invoices:records.map(publicDoc),total:Math.round((totals[0]?.total||0)*100)/100,invoiceCount:totals[0]?.count||0};
 }
 module.exports=async function handler(req,res) {
   res.setHeader('Cache-Control','no-store');
@@ -69,7 +64,7 @@ module.exports=async function handler(req,res) {
     if(req.method==='GET'&&!['health','state','dashboard'].includes(action))fail(404,'Unknown endpoint.');
     if(req.method==='POST'&&JSON.stringify(body).length>60000)fail(413,'Request too large.');
     const db=await database();
-    if(action==='health') {await db.command({ping:1}); return send(200,{ok:true,database:'connected',project:'Smart Expense Tracker'});}
+    if(action==='health') {await db.command({ping:1}); return send(200,{ok:true,database:'connected',databaseName:db.databaseName,project:'Spice Haven Billing'});}
     if(action==='signup'||action==='login') {
       const e=email(body.email);
       const key=sha((req.headers['x-real-ip']||req.headers['x-forwarded-for']||'unknown').split(',')[0]+':'+e+':'+Math.floor(Date.now()/600000));
@@ -121,14 +116,8 @@ module.exports=async function handler(req,res) {
       try{await col.insertOne(record);}catch(err){if(err.code!==11000)throw err;record=await col.findOne({_id:key,owner});}
       return send(201,{invoice:publicDoc(record)});
     }
-    if(action==='saveExpense'){
-      const data=expense(body),col=db.collection('expenses');
-      if(body.id){const result=await col.updateOne({_id:clean(body.id,100),owner},{$set:data});if(!result.matchedCount)fail(404,'Expense not found.');}
-      else await col.insertOne({_id:id(),owner,...data,createdAt:new Date()});
-      return send(200,{ok:true});
-    }
-    if(action==='deleteExpense'||action==='deleteInvoice'){
-      const col=db.collection(action==='deleteExpense'?'expenses':'invoices');
+    if(action==='deleteInvoice'){
+      const col=db.collection('invoices');
       const r=await col.deleteOne({_id:clean(body.id,100),owner});
       if(!r.deletedCount)fail(404,'Record not found.');
       return send(200,{ok:true});

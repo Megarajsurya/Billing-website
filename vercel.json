@@ -1,7 +1,7 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "public",
-  "functions": {"api/tracker.js": {"maxDuration": 30}},
+  "functions": {"api/billing.js": {"maxDuration": 30}},
   "headers": [
     {"source": "/(.*)", "headers": [
       {"key":"X-Content-Type-Options","value":"nosniff"},
